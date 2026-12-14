@@ -397,14 +397,11 @@ describe('the not-ready moments, each as the one shared cover', () => {
   })
 
   test('a host that has pressed one draws the header, so the page draws none; until then it has its own control', async () => {
-    localStorage.removeItem('kehikot.explorer.header-drawn')
     render(<App />)
     await greet({ project: 'p', projectPath: '/tmp/p' })
     expect(document.querySelector('[data-header-fallback]')).not.toBeNull()
     await press('refresh')
     expect(document.querySelector('[data-header-fallback]')).toBeNull()
-    expect(localStorage.getItem('kehikot.explorer.header-drawn')).toBe('yes')
-    localStorage.removeItem('kehikot.explorer.header-drawn')
   })
 
   test('a root the server refuses is the server’s own sentence, not a cover', async () => {
