@@ -9,7 +9,7 @@ import { flatten } from '../tree/flatten.ts'
 import { absoluteOf, rootOf } from '../tree/paths.ts'
 
 import type { Copied } from '@/lib/copy.ts'
-import { fallbackShows, HeaderFallback, headerDrawn, rememberHeaderDrawn } from '@/header-fallback.tsx'
+import { HeaderFallback } from 'kehikot-module-protocol/client/header-fallback'
 import { NOUN, anchorOf, heldBy, inHand } from '@/focus.ts'
 import { footerItems } from '@/footer.ts'
 import { keepView, scopeOf, viewOf } from '@/store/view.ts'
@@ -131,16 +131,13 @@ export function App() {
 
   /* The protocol's host hook: where the page stands, the theme on `<html>`, the flattened context. */
   const refreshing = useRef<() => void>(() => {})
-  /* Whether a host has ever pressed a header item: with an older host (no `drawsHeader`) that is the only sign it draws the header. */
-  const [drawn, setDrawn] = useState(headerDrawn)
   const onPress = useCallback<NonNullable<HostEvents['onPress']>>(({ item }) => {
-    rememberHeaderDrawn()
-    setDrawn(true)
     if (item !== 'refresh') return 'That is not something this page has.'
     refreshing.current()
     return true
   }, [])
-  const { where, projectPath, projectId, passage, parts, epic, resize, point, header, drawsHeader, footer, drawsFooter, ready } = useHost(ID, { onGoto, onPress })
+  const host = useHost(ID, { onGoto, onPress })
+  const { where, projectPath, projectId, passage, parts, epic, resize, point, header, footer, drawsFooter, ready } = host
   /* How this page's own server last answered: `down` when nothing did, `stale` when it restarted under this page. */
   const server = useServerStanding()
   const { loaded, open, loading, trouble, cut, toggle, refresh } = useTree(projectPath, projectId)
@@ -442,7 +439,7 @@ export function App() {
   ) : (
     <div className="relative flex h-full min-w-0 flex-col">
       {/* The page's own way to the header's items, only where no host draws them. */}
-      {offered && fallbackShows(where, drawsHeader, drawn) ? <HeaderFallback items={HEADER} onPress={(press) => onPress(press)} className="absolute top-0.5 right-2" /> : null}
+      {offered ? <HeaderFallback host={host} items={HEADER} onPress={(press) => onPress(press)} className="absolute top-0.5 right-2" /> : null}
       {/*
        * The scroll container, and the only thing on this page that scrolls.
        *

@@ -433,7 +433,8 @@ describe('the host holds the folder (protocol 1.4.0)', () => {
     expect((await get('/api/tree', { projectPath: root }))?.status).toBe(400)
     const refused = await tree(root)
     expect(refused.isError).toBe(true)
-    expect(refused.text).toBe(`${root} is not a project open in Kehikot.`)
+    /* Protocol 2.176's words for a host that does not answer: still a refusal, saying why. */
+    expect(refused.text).toContain(`Kehikot did not answer whether ${root} is a project`)
     expect(refused.text).not.toContain('readme.md')
   })
 
