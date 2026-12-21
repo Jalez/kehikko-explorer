@@ -1,9 +1,12 @@
+import { journeys } from '../behaviour/steps.ts'
 import { describe, expect, test } from 'bun:test'
 
 import { emptySaid, narrowToFocus, type EpicPart } from 'kehikot-module-protocol'
 
 import { MANIFEST } from '../manifest.ts'
 import { NOUN, anchorOf, heldBy, inHand, type Anchored } from '../src/focus.ts'
+
+const { journey, runJourneys } = journeys('focus.test.ts.feature')
 
 /*
  * The tree under a pick. The rule is the protocol's; what is tested here is
@@ -133,8 +136,10 @@ describe('what is in hand is kept', () => {
     expect(inHand('readme.md', null, 'readme.md')).toBe(true)
   })
 
-  test('a pointed file outside the picked part stays drawn, in its place', () => {
-    expect(shown(parts, (row) => inHand(row.path, 'docs/design.md'))).toEqual(['docs', 'docs/design.md', 'src', 'src/sim', 'src/sim/run.ts'])
+  journey('I narrow the tree to another part', 'the pointed file stays visible', function* () {
+    const observed = shown(parts, (row) => inHand(row.path, 'docs/design.md'))
+    yield
+    expect(observed).toEqual(['docs', 'docs/design.md', 'src', 'src/sim', 'src/sim/run.ts'])
   })
 })
 
@@ -145,3 +150,4 @@ describe('the manifest', () => {
   })
 })
 
+runJourneys()

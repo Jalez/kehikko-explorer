@@ -1,3 +1,4 @@
+import { journeys } from '../behaviour/steps.ts'
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
@@ -9,6 +10,8 @@ import { doorsHandler, resolveDoorProject } from 'kehikot-module-protocol/serve'
 import { BUILD, MANIFEST, TICKET, answer, setHostAsk, setHostResolve } from '../doors.ts'
 import { forgetKnown } from '../tree/confine.ts'
 import { MAX_DEPTH } from '../tree/shape.ts'
+
+const { journey, runJourneys } = journeys('doors.test.ts.feature')
 
 /**
  * Every door, exercised the way a stranger would.
@@ -258,8 +261,10 @@ describe('/mcp', () => {
       expect(text).not.toContain('app.tsx')
     })
 
-    test('ignored names are left out unless asked for, and marked when shown', async () => {
-      expect((await tree({ projectPath: root })).text).not.toContain('node_modules')
+    journey('an agent requests ignored paths', 'ignored names appear with a mark', async function* () {
+      const observed = (await tree({ projectPath: root })).text
+      yield
+      expect(observed).not.toContain('node_modules')
       expect((await tree({ projectPath: root, ignored: true })).text).toContain('node_modules/ (ignored)')
     })
 
@@ -311,8 +316,10 @@ describe('/mcp', () => {
       expect((await tree({ projectPath: root, depth: MAX_DEPTH + 1 })).isError).toBe(true)
     })
 
-    test('a path outside the project is a tool error', async () => {
-      expect((await tree({ projectPath: root, path: '../' })).isError).toBe(true)
+    journey('an agent requests a path outside the project', 'the tree tool refuses it', async function* () {
+      const observed = (await tree({ projectPath: root, path: '../' })).isError
+      yield
+      expect(observed).toBe(true)
     })
 
     test('an unknown tool name says so without echoing an unbounded string', async () => {
@@ -496,3 +503,5 @@ describe('the host holds the folder (protocol 1.4.0)', () => {
     expect((await get('/api/tree', { projectPath: '/' }))?.status).toBe(400)
   })
 })
+
+runJourneys()

@@ -1,3 +1,4 @@
+import { journeys } from '../behaviour/steps.ts'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
@@ -11,6 +12,8 @@ import type { Entry } from '../tree/shape.ts'
 
 import { ROW_HEIGHT, TreeRow } from '../src/view/row.tsx'
 import { Empty, Trouble } from '../src/view/screens.tsx'
+
+const { journey, runJourneys } = journeys('render.test.tsx.feature')
 
 /**
  * The real components, rendering the words a person actually reads.
@@ -76,7 +79,7 @@ describe('a row', () => {
     expect(screen.getByTestId('chevron').getAttribute('aria-label')).toBe('close src')
   })
 
-  test('pressing a file points, and pressing a directory toggles', () => {
+  journey('I press files and directories', 'files point and directories toggle', function* () {
     const pressed: string[] = []
     const actions = { toggle: (p: string) => pressed.push(`toggle:${p}`), point: (p: string) => pressed.push(`point:${p}`) }
 
@@ -86,6 +89,7 @@ describe('a row', () => {
 
     render(<TreeRow row={row(dir('src'))} pointed={false} actions={actions} />)
     screen.getByTestId('row').click()
+    yield
     expect(pressed).toEqual(['point:a.ts', 'toggle:src'])
   })
 
@@ -317,19 +321,21 @@ describe('the not-ready moments, each as the one shared cover', () => {
     }
   })
 
-  test('greeted with a project, the cover is gone and the root is read once, by a relative path', async () => {
+  journey('I open a project', 'its root listing appears', async function* () {
     render(<App />)
     await greet({ project: 'p', projectPath: '/tmp/p', theme: 'light' })
+    yield
     expect(cover()).toBeNull()
     expect(asked.some((url) => url.startsWith('/api/tree?projectPath=%2Ftmp%2Fp'))).toBe(true)
     expect(document.documentElement.classList.contains('light')).toBe(true)
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
-  test('its own server not answering says so, and Try again reads again', async () => {
+  journey('I retry after a server outage', 'Explorer reads the tree again', async function* () {
     down = true
     render(<App />)
     await greet({ project: 'p', projectPath: '/tmp/p' })
+    yield
     expect(cover()?.getAttribute('data-cover')).toBe('down')
     expect(document.body.textContent).toContain('Explorer’s own server is not answering.')
     /* Not the red sentence: nothing is wrong with the folder, and nothing has been said about it. */
@@ -366,9 +372,10 @@ describe('the not-ready moments, each as the one shared cover', () => {
     expect(scroller.closest('[hidden]')).toBeNull()
   })
 
-  test('the header is one Run item, Refresh; a press reads the root again, and there is no row of its own', async () => {
+  journey('I press Refresh', 'the root is read again', async function* () {
     render(<App />)
     await greet({ project: 'p', projectPath: '/tmp/p' })
+    yield
     expect(screen.queryByTestId('refresh')).toBeNull()
     expect(declared().at(-1)?.items).toMatchObject([{ kind: 'run', id: 'refresh', agents: true }])
     const before = asked.length
@@ -430,3 +437,5 @@ describe('the not-ready moments, each as the one shared cover', () => {
     expect(await readDir('/tmp/p', '', gone.signal)).toEqual({ ok: false, error: '' })
   })
 })
+
+runJourneys()
