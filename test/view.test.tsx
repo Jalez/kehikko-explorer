@@ -1,3 +1,4 @@
+import { journeys } from '../behaviour/steps.ts'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
@@ -5,6 +6,8 @@ import { mailbox, resetServerStanding } from 'kehikot-module-protocol/client'
 
 import { App } from '../src/app.tsx'
 import { keepView, viewOf } from '../src/store/view.ts'
+
+const { journey, runJourneys } = journeys('view.test.tsx.feature')
 
 /**
  * Where somebody was in the tree survives a reload of the page: the folders they had open and how
@@ -83,10 +86,11 @@ describe('the open folders and the scroll position, across a reload', () => {
     document.documentElement.className = ''
   })
 
-  test('a folder opened before a reload is open after it, and read again', async () => {
+  journey('I reload after opening a folder', 'the folder opens again', async function* () {
     await load()
     await press('src')
     await press('src/view')
+    yield
     expect(names()).toEqual(['src', 'src/view', 'src/view/row.tsx', 'src/app.tsx', 'docs', 'readme.md'])
 
     await reload()
@@ -163,13 +167,14 @@ describe('the open folders and the scroll position, across a reload', () => {
     expect(viewOf('/tmp/p')).toEqual({ open: [], top: 66 })
   })
 
-  test('the scroll position is put back only once the folders that were open have been drawn', async () => {
+  journey('I restore a scrolled tree', 'the folders load before scrolling', async function* () {
     keepView('/tmp/p', { open: ['src'], top: 44 })
     let release = () => {}
     slow = { path: 'src', release: () => release(), waiting: new Promise<void>((resolve) => (release = resolve)) }
 
     await load()
     /* The root is drawn and `src` is still being read: the tree is shorter than where it was scrolled to. */
+    yield
     expect(names()).toEqual(['src', 'docs', 'readme.md'])
     const scroller = screen.getByTestId('scroller')
     expect(scroller.scrollTop).toBe(0)
@@ -193,3 +198,5 @@ describe('the open folders and the scroll position, across a reload', () => {
     expect(names()).toEqual(['src', 'docs', 'readme.md'])
   })
 })
+
+runJourneys()

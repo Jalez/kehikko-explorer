@@ -1,3 +1,4 @@
+import { journeys } from '../behaviour/steps.ts'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
@@ -7,6 +8,8 @@ import type { Entry } from '../tree/shape.ts'
 
 import { RowMenu } from '../src/view/menu.tsx'
 import { TreeRow, type RowActions } from '../src/view/row.tsx'
+
+const { journey, runJourneys } = journeys('menu.test.tsx.feature')
 
 /**
  * The menu, and the two halves of it that a pure test cannot reach.
@@ -113,19 +116,21 @@ describe('what is in the menu', () => {
 })
 
 describe('choosing an item', () => {
-  test('copy path puts the absolute path on the clipboard', async () => {
+  journey('I choose Copy Path', 'the clipboard receives the absolute path', async function* () {
     const written = recording()
     render(<RowMenu at={at('src/app.tsx')} projectPath={ROOT} onCopied={() => {}} onClose={() => {}} />)
     screen.getAllByTestId('menu-item')[0]!.click()
     await Promise.resolve()
+    yield
     expect(written).toEqual([`${ROOT}/src/app.tsx`])
   })
 
-  test('copy relative path puts the project-relative path on the clipboard', async () => {
+  journey('I choose Copy Relative Path', 'the clipboard receives a project-relative path', async function* () {
     const written = recording()
     render(<RowMenu at={at('src/app.tsx')} projectPath={ROOT} onCopied={() => {}} onClose={() => {}} />)
     screen.getAllByTestId('menu-item')[1]!.click()
     await Promise.resolve()
+    yield
     expect(written).toEqual(['src/app.tsx'])
   })
 
@@ -253,10 +258,11 @@ describe('opening the menu from a row', () => {
    * relied on one would be reachable by mouse only — which is half the people
    * using this unable to open it.
    */
-  test('shift+F10 opens it', () => {
+  journey('I press Shift+F10', 'the context menu opens', function* () {
     asked.length = 0
     render(<TreeRow row={row(file('a.ts'))} pointed={false} actions={actions} />)
     fireEvent.keyDown(screen.getByTestId('row'), { key: 'F10', shiftKey: true })
+    yield
     expect(asked.map((one) => one.path)).toEqual(['a.ts'])
   })
 
@@ -304,9 +310,10 @@ function transfer() {
 const dragActions = (project: string | null): RowActions => ({ toggle: () => {}, point: () => {}, project })
 
 describe('dragging a row', () => {
-  test('a file row carries { project, path } in the drag format, a uri-list and the path as text', () => {
+  journey('I drag a file', 'the payload identifies the project and file', function* () {
     render(<TreeRow row={row(entryOf('src/app.tsx'))} pointed={false} actions={dragActions(ROOT)} />)
     const line = screen.getByTestId('line')
+    yield
     expect(line.getAttribute('draggable')).toBe('true')
     const dt = transfer()
     fireEvent.dragStart(line, { dataTransfer: dt })
@@ -327,3 +334,5 @@ describe('dragging a row', () => {
     expect(screen.getByTestId('line').getAttribute('draggable')).toBe('false')
   })
 })
+
+runJourneys()
